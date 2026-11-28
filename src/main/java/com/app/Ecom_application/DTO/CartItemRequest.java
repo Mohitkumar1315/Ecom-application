@@ -5,6 +5,6 @@ import lombok.Data;
 @Data 
 public class CartItemRequest 
 {
-     Long  product_id;
-     Integer quantity;
+     private Long  product_id;
+     private Integer quantity;
 }

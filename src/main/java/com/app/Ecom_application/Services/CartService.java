@@ -36,11 +36,14 @@ public class CartService
         if(existCartItem!=null)
         {
             //update the quantity and price 
-            existCartItem.setQuantity(existCartItem.getQuantity()+request.getQuantity());
-            existCartItem.setPrice(existCartItem.getPrice().multiply(BigDecimal.valueOf(existCartItem.getQuantity())));
+            int newQuantity=existCartItem.getQuantity()+request.getQuantity();
+            existCartItem.setQuantity(newQuantity);
+            existCartItem.setPrice(
+               product.getPrice().multiply(BigDecimal.valueOf(newQuantity))
+                );
         }else 
         {
-            // add the product into the cart
+            // add the product into the cart`
             CartItem  newCartItems=new CartItem();
             newCartItems.setUser(user);
             newCartItems.setProduct(product);
@@ -50,4 +53,18 @@ public class CartService
         }
       return    true;
     }
+     public boolean deleteCartItem(Long user_id, Long product_id) 
+     {
+        Optional<Product> prodOpt=productRepo.findById(product_id);
+        if(prodOpt.isEmpty())
+        return  false;
+        Optional<User> useropt=userRepo.findById((user_id));
+        if(useropt.isEmpty())
+         return  false;
+        useropt.flatMap(user->prodOpt.map(product->{
+            cartItemRepo.deletebyUserAndProduct(user,product);
+            return true;
+        }));
+        return false;
+     }
 }   

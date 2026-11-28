@@ -53,6 +53,10 @@ public class ProductService
       newProduct.setName(request.getName());
       newProduct.setCategory(request.getCategory());
       newProduct.setDescription(request.getDescription());
+      newProduct.setStockQuantity(request.getStockQuantity());
+      newProduct.setImageUrl(request.getImageUrl());
+      newProduct.setPrice(request.getPrice());
+      newProduct.setActive(true);  ///  need to check again here 
     //   write code  latter for creating  
   }
   public void deleteProduct(Long id)
