@@ -1,0 +1,53 @@
+package com.app.Ecom_application.Services;
+import java.math.BigDecimal;
+import java.util.Optional;
+import org.springframework.stereotype.Service;
+import com.app.Ecom_application.DTO.CartItemRequest;
+import com.app.Ecom_application.Enities.CartItem;
+import com.app.Ecom_application.Enities.Product;
+import com.app.Ecom_application.Enities.User;
+import com.app.Ecom_application.Repositories.CartItemRepository;
+import com.app.Ecom_application.Repositories.ProductRepository;
+import com.app.Ecom_application.Repositories.UserRepository;
+import lombok.AllArgsConstructor;
+@Service 
+@AllArgsConstructor 
+public class CartService 
+{
+     ProductRepository productRepo;
+     UserRepository userRepo;
+     CartItemRepository cartItemRepo;
+     public boolean addCartRequest(String userId,CartItemRequest request)
+    {
+        Optional<Product> prodOpt=productRepo.findById(request.getProduct_id());
+        if(prodOpt.isEmpty())
+        return  false;
+        Product product=prodOpt.get();
+        if(product.getStockQuantity()<request.getQuantity())
+        return false;
+
+        Optional<User> useropt=userRepo.findById((Long.valueOf(userId)));
+        if(useropt.isEmpty())
+        {
+            return  false;
+        }
+        User user= useropt.get();
+        CartItem existCartItem=cartItemRepo.findByUser_IdAndProduct_Id(user.getId(),request.getProduct_id());
+        if(existCartItem!=null)
+        {
+            //update the quantity and price 
+            existCartItem.setQuantity(existCartItem.getQuantity()+request.getQuantity());
+            existCartItem.setPrice(existCartItem.getPrice().multiply(BigDecimal.valueOf(existCartItem.getQuantity())));
+        }else 
+        {
+            // add the product into the cart
+            CartItem  newCartItems=new CartItem();
+            newCartItems.setUser(user);
+            newCartItems.setProduct(product);
+            newCartItems.setQuantity(request.getQuantity());
+            newCartItems.setPrice(product.getPrice().multiply(BigDecimal.valueOf(request.getQuantity())));
+            cartItemRepo.save(newCartItems);
+        }
+      return    true;
+    }
+}   
