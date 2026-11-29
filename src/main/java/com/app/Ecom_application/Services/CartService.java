@@ -9,12 +9,14 @@ import com.app.Ecom_application.Enities.User;
 import com.app.Ecom_application.Repositories.CartItemRepository;
 import com.app.Ecom_application.Repositories.ProductRepository;
 import com.app.Ecom_application.Repositories.UserRepository;
+
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 @Service 
 @AllArgsConstructor 
 public class CartService 
 {
-     ProductRepository productRepo;
+     ProductRepository productRepo; 
      UserRepository userRepo;
      CartItemRepository cartItemRepo;
      public boolean addCartRequest(String userId,CartItemRequest request)
@@ -40,7 +42,9 @@ public class CartService
             existCartItem.setQuantity(newQuantity);
             existCartItem.setPrice(
                product.getPrice().multiply(BigDecimal.valueOf(newQuantity))
-                );
+                
+            );
+            cartItemRepo.save(existCartItem);
         }else 
         {
             // add the product into the cart`
@@ -53,6 +57,7 @@ public class CartService
         }
       return    true;
     }
+    @Transactional 
      public boolean deleteCartItem(Long user_id, Long product_id) 
      {
         Optional<Product> prodOpt=productRepo.findById(product_id);
@@ -61,10 +66,22 @@ public class CartService
         Optional<User> useropt=userRepo.findById((user_id));
         if(useropt.isEmpty())
          return  false;
-        useropt.flatMap(user->prodOpt.map(product->{
-            cartItemRepo.deletebyUserAndProduct(user,product);
-            return true;
-        }));
-        return false;
+
+        return useropt.flatMap(user->
+            prodOpt.map(product->{
+                cartItemRepo.deleteByUserAndProduct(user,product);
+                return true;
+            })
+        ).orElse(false);
+
+                      
+        //// second and simple workling approch 
+        // int deleteRow=cartItemRepo.deleteCartItem(user_id,product_id);
+        // if(deleteRow>0)
+        // {
+        //     return  true;
+        // }
+        // else return false;
+
      }
 }   

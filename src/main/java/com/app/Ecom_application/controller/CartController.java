@@ -36,13 +36,20 @@ public class CartController {
             } 
             return  ResponseEntity.status(HttpStatus.CREATED).build();
      }
-    @DeleteMapping ResponseEntity<String> deleteitem(@RequestHeader("X-USER-ID")Long user_id ,@PathVariable Long product_id)
-     {
+    @DeleteMapping("/deleteCart/{product_id}")
+      public ResponseEntity<String> deleteItem(
+        @RequestHeader("X-USER-ID") Long userId,
+        @PathVariable("product_id") Long productId) 
+        {
 
-        
-        boolean isDelete=cartService.deleteCartItem(user_id,product_id);
-        return  isDelete ? ResponseEntity.status(HttpStatus.NOT_FOUND)
-        .body("Cart Item not found"):ResponseEntity.ok("Cart iten removed");
-     }
-    } 
+     boolean isDeleted = cartService.deleteCartItem(userId, productId);
+
+      if (!isDeleted) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Cart item not found");
+        }
+
+       return ResponseEntity.ok("Cart item removed successfully");
+        }
+} 
   
