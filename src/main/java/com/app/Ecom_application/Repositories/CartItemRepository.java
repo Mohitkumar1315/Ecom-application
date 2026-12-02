@@ -1,4 +1,6 @@
 package com.app.Ecom_application.Repositories;
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -18,4 +20,6 @@ public interface CartItemRepository extends JpaRepository<CartItem,Long>
     int deleteCartItem(
             @Param("userId") Long userId,
             @Param("productId") Long productId);
+
+    List<CartItem> findByUser(User user);
 }

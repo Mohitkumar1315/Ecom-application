@@ -1,12 +1,15 @@
 package com.app.Ecom_application.controller;
+import java.util.*;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.app.Ecom_application.DTO.CartItemRequest;
+import com.app.Ecom_application.Enities.CartItem;
 import com.app.Ecom_application.Services.CartService;
-
+import org.springframework.http.HttpStatus;
 import lombok.AllArgsConstructor;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,6 +18,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 
 @RestController 
@@ -51,5 +56,25 @@ public class CartController {
 
        return ResponseEntity.ok("Cart item removed successfully");
         }
-} 
+    @GetMapping("/getUserCart")
+    public ResponseEntity<?> getItemOfUser(@RequestHeader("X-USER-ID") Long userId) 
+    {
+         
+    // List<CartItem> cartItems = cartService.getUserCart(userId);
+
+    // if (cartItems == null || cartItems.isEmpty()) {
+    //     return ResponseEntity.status(HttpStatus.NOT_FOUND)
+    //             .body("Products not found for this user");
+    // }
+    // return ResponseEntity.ok(cartItems);
+
+    return Optional.ofNullable(cartService.getUserCart(userId))
+            .filter(cartItems -> !cartItems.isEmpty())
+            .<ResponseEntity<?>>map(ResponseEntity::ok)      //// this  line tell whichn type of to map 
+            .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Products not found for this user"));
+            
+    }  
+
+ } 
   

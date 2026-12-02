@@ -1,5 +1,6 @@
 package com.app.Ecom_application.Services;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import com.app.Ecom_application.DTO.CartItemRequest;
@@ -84,4 +85,11 @@ public class CartService
         // else return false;
 
      }
+    public List<CartItem> getUserCart(Long userId) 
+    {
+           User user = userRepo.findById(userId)
+            .orElseThrow(() -> new RuntimeException("User not found"));
+            return cartItemRepo.findByUser(user);
+
+    }
 }   
