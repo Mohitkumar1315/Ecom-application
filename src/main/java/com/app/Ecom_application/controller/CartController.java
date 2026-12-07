@@ -1,17 +1,12 @@
 package com.app.Ecom_application.controller;
 import java.util.*;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.app.Ecom_application.DTO.CartItemRequest;
-import com.app.Ecom_application.Enities.CartItem;
 import com.app.Ecom_application.Services.CartService;
-import org.springframework.http.HttpStatus;
 import lombok.AllArgsConstructor;
-
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
