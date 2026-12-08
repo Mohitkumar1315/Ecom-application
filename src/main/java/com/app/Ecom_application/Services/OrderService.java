@@ -1,14 +1,15 @@
 package com.app.Ecom_application.Services;
-
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.app.Ecom_application.DTO.OrderResponse;
 import com.app.Ecom_application.Enities.CartItem;
+import com.app.Ecom_application.Enities.Order;
 import com.app.Ecom_application.Enities.User;
 import com.app.Ecom_application.Repositories.UserRepository;
 
@@ -20,29 +21,30 @@ import lombok.RequiredArgsConstructor;
 @Transactional 
 public class OrderService 
 {
-     private final UserRepository uerResp;
-     private final CartService cartservice;
+    private final UserRepository uerResp;
+    private final CartService cartservice;
     public Optional<OrderResponse> createOrder(Long userId) 
     {
-        //cartItem 
+        //user is valid or not
+        User user = uerResp.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found"));
+           //cartItem 
         List<CartItem>userCartItem=cartservice.getUserCart(userId);
         if(userCartItem.isEmpty())
         {
             return Optional.empty();
         }
-        //user is valid or not
-        Optional<User> user=uerResp.findById(userId);
-        if(user.isEmpty()){
-            return  Optional.empty();
-        }else 
-        {
-            user.get();
-        }
         //Calculate the total price or cart
-        BigDecimal totalPrice=userCartItem.stream()
-        .map(CartItem::getPrice)
-        .reduce(BigDecimal.ZERO,BigDecimal::add);
+        BigDecimal totalPrice = userCartItem.stream()
+        .map(item -> item.getPrice()
+                .multiply(BigDecimal.valueOf(item.getQuantity())))
+        .reduce(BigDecimal.ZERO, BigDecimal::add);
         //Crate the order
+        Order order=new Order();
+        order.setUser(user);
+
         //Clear the cart
         throw new UnsupportedOperationException("Unimplemented method 'createOrder'");
     }

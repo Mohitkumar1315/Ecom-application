@@ -11,7 +11,9 @@ import lombok.Data;
 public class OrderItemDto 
 {
     private Long id;
-    private String product_id;
+    private Long product_id;
+    private  String productName;
     private BigDecimal orderPrice;
     private Integer quantity;
+    private BigDecimal subtotal;
 }

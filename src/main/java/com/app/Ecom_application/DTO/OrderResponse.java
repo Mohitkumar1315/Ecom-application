@@ -11,6 +11,7 @@ public class OrderResponse
 {
     private Long id;
     private BigDecimal totalAmt;
+    private String status;
     private List<OrderItemDto> orderItemDto;
     private LocalDateTime crDateTime;
     

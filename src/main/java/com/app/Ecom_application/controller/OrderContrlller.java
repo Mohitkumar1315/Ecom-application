@@ -4,12 +4,11 @@ import org.springframework.web.bind.annotation.RestController;
 import com.app.Ecom_application.DTO.OrderResponse;
 import com.app.Ecom_application.Services.OrderService;
 import lombok.AllArgsConstructor;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 
@@ -25,11 +24,19 @@ public class OrderContrlller
         return "This is order Controller";
     }
     @PostMapping("create-order")
-    public ResponseEntity<OrderResponse> createOrder(@RequestHeader("X-USER-ID")Long userId) {
+    public ResponseEntity<?> createOrder(@RequestHeader("X-USER-ID")Long userId) {
          
-        OrderResponse orderResponse=new OrderResponse();
-        orderResponse=ordeService.createOrder(userId);
-        return new  ResponseEntity<>(orderResponse,HttpStatus.CREATED);
+        // Optional<OrderResponse> orderResponse=ordeService.createOrder(userId);
+        // return  orderResponse.map(response->ResponseEntity.status(HttpStatus.CREATED).body(response))
+        // .orElseGet(()->ResponseEntity.status(HttpStatus.NOT_FOUND).body("User is  not found or cart is empty"));  //this is given error
+      Optional<OrderResponse> orderResponse = ordeService.createOrder(userId);
+        if (orderResponse.isPresent()) {
+         return ResponseEntity.status(HttpStatus.CREATED)
+                .body(orderResponse.get());
+            } else {
+                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("User is not found or cart is empty");
+    }
     }
     
     

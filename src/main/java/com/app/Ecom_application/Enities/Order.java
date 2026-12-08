@@ -14,6 +14,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Data;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import lombok.NoArgsConstructor;
 @Entity 
 @Data 
@@ -28,7 +30,7 @@ public class Order
     @JoinColumn (name = "user_id", nullable = false)
     private User user;
     private BigDecimal totalAmount;
-    @Enumerated 
+    @Enumerated(EnumType.STRING)
     private OrderStatus status= OrderStatus.PENDING;
     @OneToMany(mappedBy = "order",
            cascade = CascadeType.ALL,
@@ -36,4 +38,9 @@ public class Order
     private List<OrderItem> orderItems = new ArrayList<>();
     private LocalDateTime createATime;
     private LocalDateTime upDateTime;
+    public void addOrderItem(OrderItem orderItem) 
+    {
+    orderItems.add(orderItem);
+    orderItem.setOrder(this);
+    }
 }
