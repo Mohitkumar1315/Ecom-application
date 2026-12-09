@@ -3,11 +3,13 @@ package com.app.Ecom_application.DTO;
 import java.math.BigDecimal;
 
 import lombok.Data;
+import lombok.Setter;
 
 /**
  * OrderItemDto
  */
 @Data 
+@Setter
 public class OrderItemDto 
 {
     private Long id;

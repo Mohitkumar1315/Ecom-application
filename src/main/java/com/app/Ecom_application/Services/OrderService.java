@@ -5,15 +5,18 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.Ecom_application.DTO.OrderItemDto;
 import com.app.Ecom_application.DTO.OrderResponse;
 import com.app.Ecom_application.Enities.CartItem;
 import com.app.Ecom_application.Enities.Order;
+import com.app.Ecom_application.Enities.OrderItem;
 import com.app.Ecom_application.Enities.OrderStatus;
 import com.app.Ecom_application.Enities.User;
+import com.app.Ecom_application.Repositories.CartItemRepository;
+import com.app.Ecom_application.Repositories.OrderRepository;
 import com.app.Ecom_application.Repositories.UserRepository;
 
 import jakarta.transaction.Transactional;
@@ -26,6 +29,8 @@ public class OrderService
 {
     private final UserRepository uerResp;
     private final CartService cartservice;
+    private final OrderRepository orderRepo;
+    private final CartItemRepository cartItemRepo;
     public Optional<OrderResponse> createOrder(Long userId) 
     {
         //user is valid or not
@@ -46,7 +51,7 @@ public class OrderService
                                 item.getQuantity().longValue())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
        
-                //Crate the order
+        //Crate the order
         Order order=new Order();
         order.setUser(user);
         order .setTotalAmount(totalPrice);
@@ -54,9 +59,44 @@ public class OrderService
         LocalDateTime currentTime = LocalDateTime.now();
         order.setCreateATime(currentTime);
         order.setUpDateTime(currentTime);
-
+            // create the OrderItem from the UserItem Cart
+            for(CartItem cartItem : userCartItem)
+                {
+                    OrderItem orderItem=new OrderItem(); 
+                    orderItem.setCreatDate(currentTime);
+                    orderItem.setUpDateTime(currentTime);
+                    orderItem.setProduct(cartItem.getProduct());
+                    orderItem.setUnitPrice(cartItem.getPrice());
+                    orderItem.setProductQuantity(cartItem.getQuantity().longValue());
+                    // Set relationship between Order and OrderItem
+                        // OrderItems are saved automatically because of CascadeType.ALL
+                    order.addOrderItem(orderItem);  
+                } 
+        //save the order 
+        Order savedOrder=orderRepo.save(order);
         //Clear the cart
-        throw new UnsupportedOperationException("Unimplemented method 'createOrder'");
+        cartItemRepo.deleteAll(userCartItem);
+        // 8. Convert Order entity into Response DTO
+        return Optional.of(mapSavedOrderToResponse(savedOrder));
+       
+    }
+    private OrderResponse mapSavedOrderToResponse(Order order)
+    {
+        OrderResponse orderResponse=new OrderResponse();
+        orderResponse.setId(order.getId());
+        orderResponse.setTotalAmt(order.getTotalAmount());
+        orderResponse.setCrDateTime(order.getCreateATime());
+        List<OrderItemDto>orderItemDtos=order.getOrderItems().stream()
+        .map(item->{
+            OrderItemDto orderItemDto=new OrderItemDto();
+            orderItemDto.setId(item.getId());
+            orderItemDto.setProduct_id(item.getProduct().getId());
+            orderItemDto.setOrderPrice(item.getUnitPrice());
+            orderItemDto.setQuantity(item.getProductQuantity().intValue());
+            return  orderItemDto;
+        }).toList();
+        orderResponse.setOrderItemDto(orderItemDtos);
+        return  orderResponse;
     }
 
 }
