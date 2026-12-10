@@ -98,5 +98,10 @@ public class OrderService
         orderResponse.setOrderItemDto(orderItemDtos);
         return  orderResponse;
     }
+    public List<OrderResponse> getAllOrdersByUser(Long userId)
+    {
+        List<Order>userOrder=orderRepo.findByUser_IdOrderByCreateATimeDesc(userId);
+        return  userOrder.stream().map(this::mapSavedOrderToResponse).toList();   
+    }
 
 }
