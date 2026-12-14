@@ -12,8 +12,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+
 @RestController 
 @RequiredArgsConstructor
 @RequestMapping("Ecom-order-api")
@@ -47,6 +50,12 @@ public class OrderContrlller
             return ResponseEntity.ok(orders);
                   
     }
+    @GetMapping("/getOrder/{orderid}")
+    public ResponseEntity<OrderResponse> getOrderbyOrderId(@RequestHeader("X-USER-ID") Long userId,@PathVariable Long OrderId){
+        OrderResponse orderList=ordeService.getOrdersByid(userId,OrderId);
+        return ResponseEntity.ok(orderList);
+    }
+    
 
     
     

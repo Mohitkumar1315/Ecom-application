@@ -15,6 +15,7 @@ import com.app.Ecom_application.Enities.Order;
 import com.app.Ecom_application.Enities.OrderItem;
 import com.app.Ecom_application.Enities.OrderStatus;
 import com.app.Ecom_application.Enities.User;
+import com.app.Ecom_application.Exception.UserNotFoundException;
 import com.app.Ecom_application.Repositories.CartItemRepository;
 import com.app.Ecom_application.Repositories.OrderRepository;
 import com.app.Ecom_application.Repositories.UserRepository;
@@ -102,6 +103,19 @@ public class OrderService
     {
         List<Order>userOrder=orderRepo.findByUser_IdOrderByCreateATimeDesc(userId);
         return  userOrder.stream().map(this::mapSavedOrderToResponse).toList();   
+    }
+    public OrderResponse getOrdersByid(Long userId, Long orderId) {
+         Optional<User>user=uerResp.findById(userId);
+        if(user.isEmpty()){
+           throw new UserNotFoundException("User not found for the userId:"+userId);
+        }
+        Order order = orderRepo.findByIdAndUser_Id(orderId, userId)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Order not found for this user"
+            ));
+         return mapSavedOrderToResponse(order);
+        
     }
 
 }
