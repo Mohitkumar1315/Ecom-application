@@ -1,4 +1,5 @@
 package com.app.Ecom_application.Services;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -8,114 +9,191 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.Ecom_application.DTO.OrderCancellationRequest;
 import com.app.Ecom_application.DTO.OrderItemDto;
 import com.app.Ecom_application.DTO.OrderResponse;
 import com.app.Ecom_application.Enities.CartItem;
 import com.app.Ecom_application.Enities.Order;
 import com.app.Ecom_application.Enities.OrderItem;
 import com.app.Ecom_application.Enities.OrderStatus;
+import com.app.Ecom_application.Enities.Product;
 import com.app.Ecom_application.Enities.User;
+import com.app.Ecom_application.Exception.OrderStatusException;
 import com.app.Ecom_application.Exception.UserNotFoundException;
 import com.app.Ecom_application.Repositories.CartItemRepository;
 import com.app.Ecom_application.Repositories.OrderRepository;
+import com.app.Ecom_application.Repositories.ProductRepository;
 import com.app.Ecom_application.Repositories.UserRepository;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
-@Service 
-@RequiredArgsConstructor 
-@Transactional 
-public class OrderService 
-{
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class OrderService {
     private final UserRepository uerResp;
     private final CartService cartservice;
     private final OrderRepository orderRepo;
     private final CartItemRepository cartItemRepo;
-    public Optional<OrderResponse> createOrder(Long userId) 
-    {
-        //user is valid or not
+    private final ProductRepository prodcutRepo;
+
+    public Optional<OrderResponse> createOrder(Long userId) {
+        // user is valid or not
         User user = uerResp.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User not found"));
-         //cartItem 
-        List<CartItem>userCartItem=cartservice.getUserCart(userId);
-        if(userCartItem.isEmpty())
-        {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST," Cart is empty");
+        // cartItem
+        List<CartItem> userCartItem = cartservice.getUserCart(userId);
+        if (userCartItem.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, " Cart is empty");
         }
-        //Calculate the total price or cart
-       BigDecimal totalPrice = userCartItem.stream()
-                .map(item -> item.getPrice()
-                        .multiply(BigDecimal.valueOf(
-                                item.getQuantity().longValue())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-       
-        //Crate the order
-        Order order=new Order();
+        // 3. Sort cart items by product ID.
+        // This helps acquire locks in a consistent order.
+        List<CartItem> sortedCartItem = userCartItem.stream()
+                .sorted((a, b) -> a.getProduct().getId().compareTo(b.getProduct().getId())).toList();
+        // Calculate the total price or cart
+        BigDecimal totalPrice = BigDecimal.ZERO;
+
+        // Crate the order
+        Order order = new Order();
         order.setUser(user);
-        order .setTotalAmount(totalPrice);
-        order .setStatus(OrderStatus.PENDING);
+        order.setTotalAmount(totalPrice);
+        order.setStatus(OrderStatus.PENDING);
         LocalDateTime currentTime = LocalDateTime.now();
         order.setCreateATime(currentTime);
-        order.setUpDateTime(currentTime);
-            // create the OrderItem from the UserItem Cart
-            for(CartItem cartItem : userCartItem)
-                {
-                    OrderItem orderItem=new OrderItem(); 
-                    orderItem.setCreatDate(currentTime);
-                    orderItem.setUpDateTime(currentTime);
-                    orderItem.setProduct(cartItem.getProduct());
-                    orderItem.setUnitPrice(cartItem.getPrice());
-                    orderItem.setProductQuantity(cartItem.getQuantity().longValue());
-                    // Set relationship between Order and OrderItem
-                        // OrderItems are saved automatically because of CascadeType.ALL
-                    order.addOrderItem(orderItem);  
-                } 
-        //save the order 
-        Order savedOrder=orderRepo.save(order);
-        //Clear the cart
+        order.setUpDateTime(currentTime); 
+         //new code for order creation 
+        // Lock products, validate stock and deduct it
+        for (CartItem cartItem : sortedCartItem) {
+            // new code again for Order creation
+            Product product = prodcutRepo.findByIdForUpdate(cartItem.getProduct().getId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Product not found"));
+            if (!product.isActive()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        product.getName() + " is not available");
+            }
+
+            if (cartItem.getQuantity() == null
+                    || cartItem.getQuantity() <= 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid product quantity");
+            }
+
+            if (product.getStockQuantity() == null
+                    || product.getStockQuantity() < cartItem.getQuantity()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Insufficient stock for " + product.getName());
+            }
+            //Deduct the stock quantity
+            product.setStockQuantity(product.getStockQuantity()-cartItem.getQuantity());
+            //get the total price 
+            BigDecimal itemTotal=product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()));
+            totalPrice.add(itemTotal);
+
+            //Order Item creation 
+            OrderItem orderItem=new OrderItem();
+            orderItem.setCreatDate(currentTime);
+            orderItem.setUpDateTime(currentTime);
+            orderItem.setProduct(product);
+            orderItem.setUnitPrice(product.getPrice());
+            orderItem.setProductQuantity(cartItem.getQuantity().longValue());
+           // Set relationship between Order and OrderItem
+            //OrderItems are saved automatically because of CascadeType.ALL
+            order.addOrderItem(orderItem);
+            
+            // old code--------
+            // OrderItem orderItem=new OrderItem();
+            // orderItem.setCreatDate(currentTime);
+            // orderItem.setUpDateTime(currentTime);
+            // orderItem.setProduct(cartItem.getProduct());
+            // orderItem.setUnitPrice(cartItem.getPrice());
+            // orderItem.setProductQuantity(cartItem.getQuantity().longValue());
+            // Set relationship between Order and OrderItem
+            // OrderItems are saved automatically because of CascadeType.ALL
+            // order.addOrderItem(orderItem);
+        }
+        order.setTotalAmount(totalPrice);
+        // save the order
+        Order savedOrder = orderRepo.save(order);
+        // Clear the cart
         cartItemRepo.deleteAll(userCartItem);
         // 8. Convert Order entity into Response DTO
         return Optional.of(mapSavedOrderToResponse(savedOrder));
-       
+
     }
-    private OrderResponse mapSavedOrderToResponse(Order order)
-    {
-        OrderResponse orderResponse=new OrderResponse();
+
+    private OrderResponse mapSavedOrderToResponse(Order order) {
+        OrderResponse orderResponse = new OrderResponse();
         orderResponse.setId(order.getId());
         orderResponse.setTotalAmt(order.getTotalAmount());
         orderResponse.setCrDateTime(order.getCreateATime());
-        List<OrderItemDto>orderItemDtos=order.getOrderItems().stream()
-        .map(item->{
-            OrderItemDto orderItemDto=new OrderItemDto();
-            orderItemDto.setId(item.getId());
-            orderItemDto.setProduct_id(item.getProduct().getId());
-            orderItemDto.setOrderPrice(item.getUnitPrice());
-            orderItemDto.setQuantity(item.getProductQuantity().intValue());
-            return  orderItemDto;
-        }).toList();
+        List<OrderItemDto> orderItemDtos = order.getOrderItems().stream()
+                .map(item -> {
+                    OrderItemDto orderItemDto = new OrderItemDto();
+                    orderItemDto.setId(item.getId());
+                    orderItemDto.setProduct_id(item.getProduct().getId());
+                    orderItemDto.setOrderPrice(item.getUnitPrice());
+                    orderItemDto.setQuantity(item.getProductQuantity().intValue());
+                    return orderItemDto;
+                }).toList();
         orderResponse.setOrderItemDto(orderItemDtos);
-        return  orderResponse;
-    }
-    public List<OrderResponse> getAllOrdersByUser(Long userId)
-    {
-        List<Order>userOrder=orderRepo.findByUser_IdOrderByCreateATimeDesc(userId);
-        return  userOrder.stream().map(this::mapSavedOrderToResponse).toList();   
-    }
-    public OrderResponse getOrdersByid(Long userId, Long orderId) {
-         Optional<User>user=uerResp.findById(userId);
-        if(user.isEmpty()){
-           throw new UserNotFoundException("User not found for the userId:"+userId);
-        }
-        Order order = orderRepo.findByIdAndUser_Id(orderId, userId)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Order not found for this user"
-            ));
-         return mapSavedOrderToResponse(order);
-        
+        return orderResponse;
     }
 
+    public List<OrderResponse> getAllOrdersByUser(Long userId) {
+        List<Order> userOrder = orderRepo.findByUser_IdOrderByCreateATimeDesc(userId);
+        return userOrder.stream().map(this::mapSavedOrderToResponse).toList();
+    }
+
+    public OrderResponse getOrdersByid(Long userId, Long orderId) {
+        Optional<User> user = uerResp.findById(userId);
+        if (user.isEmpty()) {
+            throw new UserNotFoundException("User not found for the userId:" + userId);
+        }
+        Order order = orderRepo.findByIdAndUser_Id(orderId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Order not found for this user"));
+        return mapSavedOrderToResponse(order);
+
+    }
+    @Transactional
+    public boolean cancellOrderO(Long orderId, Long userId, String cancellationReasonreason) {
+       Order order=orderRepo.findByIdAndUser_Id(orderId, userId)
+       .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order/user is not found"));
+      OrderStatus status=order.getStatus();
+      if(status!=OrderStatus.PENDING && status!=OrderStatus.CONFIRMED)
+      {
+        throw new OrderStatusException("Your order is confirmed so you can not cancell the Order");
+      }
+      //Restoe the product stock
+      for(OrderItem orderItem :order.getOrderItems())
+      {
+        Product product=orderItem.getProduct();
+        product.setStockQuantity(product.getStockQuantity()+orderItem.getProductQuantity().intValue());
+      }
+      order.setCancellationReason(cancellationReasonreason);
+      order.setCancelledAt(LocalDateTime.now());
+      order.setStatus(OrderStatus.CANCELLED);
+      order.setUpDateTime(LocalDateTime.now());
+      orderRepo.save(order);
+       return  true;
+    }
+
+    
+
 }
+
+
+//order creation test scecnerio 
+// 1. Place an order for 3 products when stock is 10.
+// 2. Verify stock becomes 7.
+// 3. Try ordering more than available stock.
+// 4. Verify stock doesn't change after the failed order.
+// 5. Verify the cart isn't deleted when order creation fails.

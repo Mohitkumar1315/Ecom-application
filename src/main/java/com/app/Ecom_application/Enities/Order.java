@@ -1,9 +1,11 @@
 package com.app.Ecom_application.Enities;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -14,7 +16,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Data;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import lombok.NoArgsConstructor;
 @Entity 
@@ -38,6 +39,9 @@ public class Order
     private List<OrderItem> orderItems = new ArrayList<>();
     private LocalDateTime createATime;
     private LocalDateTime upDateTime;
+    @Column(length = 500)
+    private String cancellationReason;
+    private LocalDateTime cancelledAt;
     public void addOrderItem(OrderItem orderItem) 
     {
     orderItems.add(orderItem);

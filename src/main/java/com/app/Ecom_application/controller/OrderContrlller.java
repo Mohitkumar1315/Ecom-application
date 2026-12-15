@@ -1,21 +1,24 @@
 package com.app.Ecom_application.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.app.Ecom_application.DTO.OrderCancellationRequest;
 import com.app.Ecom_application.DTO.OrderResponse;
 import com.app.Ecom_application.Services.OrderService;
-import lombok.AllArgsConstructor;
+
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController 
 @RequiredArgsConstructor
@@ -55,7 +58,13 @@ public class OrderContrlller
         OrderResponse orderList=ordeService.getOrdersByid(userId,OrderId);
         return ResponseEntity.ok(orderList);
     }
-    
+    @DeleteMapping("/cancellOrder/{orderId}")
+    public ResponseEntity<String>cancelOrder(@RequestHeader("X-USER-ID")Long userId,
+    @PathVariable Long orderId, @Valid @RequestBody OrderCancellationRequest request)
+    {
+       boolean isOrderCancell=ordeService.cancellOrderO(orderId,userId,request.getCancellationReason());
+       return null; 
+    }
 
     
     

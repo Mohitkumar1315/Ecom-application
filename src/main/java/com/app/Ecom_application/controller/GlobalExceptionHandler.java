@@ -16,6 +16,7 @@ import com.app.Ecom_application.Exception.UserNotFoundException;
 @RestControllerAdvice
 public class GlobalExceptionHandler 
 {@ExceptionHandler(UserNotFoundException.class)
+        
    public ResponseEntity<ErrorResponse> handeledUserNotfoundException(UserNotFoundException ex)
    {
         ErrorResponse errorResponse=new ErrorResponse(HttpStatus.NOT_FOUND.value(),ex.getMessage());
