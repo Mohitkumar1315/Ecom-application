@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.app.Ecom_application.DTO.OrderCancellationRequest;
 import com.app.Ecom_application.DTO.OrderItemDto;
 import com.app.Ecom_application.DTO.OrderResponse;
+import com.app.Ecom_application.DTO.OrderStatusUpdateRequest;
 import com.app.Ecom_application.Enities.CartItem;
 import com.app.Ecom_application.Enities.Order;
 import com.app.Ecom_application.Enities.OrderItem;
@@ -19,6 +20,7 @@ import com.app.Ecom_application.Enities.OrderStatus;
 import com.app.Ecom_application.Enities.Product;
 import com.app.Ecom_application.Enities.User;
 import com.app.Ecom_application.Exception.OrderStatusException;
+import com.app.Ecom_application.Exception.ProductNotFoundException;
 import com.app.Ecom_application.Exception.UserNotFoundException;
 import com.app.Ecom_application.Repositories.CartItemRepository;
 import com.app.Ecom_application.Repositories.OrderRepository;
@@ -184,10 +186,36 @@ public class OrderService {
       order.setUpDateTime(LocalDateTime.now());
       orderRepo.save(order);
        return  true;
+    }   
+    @Transactional
+    public OrderResponse updateOrderStatus(Long orderId, OrderStatus newstatus)
+    {
+        Order order=orderRepo.findById(orderId).orElseThrow(()->new OrderStatusException("Order not found aganst the id"+orderId));
+        OrderStatus currentstatus=order.getStatus();
+         if (!isValidStatusTransition(currentstatus, newstatus)) 
+            {
+              throw new OrderStatusException(
+                      "Invalid order status transition: "
+                         + currentstatus + " -> " + newstatus
+                     );
+            }
+            order.setStatus(newstatus);
+            order.setUpDateTime(LocalDateTime.now());       
+            orderRepo.save(order);
+            return  mapSavedOrderToResponse(order);
     }
-
     
+    private boolean isValidStatusTransition(OrderStatus oldstatus,OrderStatus newstatus)
+    {
 
+        return switch(oldstatus){
+            case PENDING -> newstatus==OrderStatus.CONFIRMED;
+            case CONFIRMED-> newstatus==OrderStatus.PROCESSING;
+            case PROCESSING->newstatus==OrderStatus.SHIPPED;
+            case SHIPPED->newstatus==OrderStatus.DELIVERED;
+            case DELIVERED,CANCELLED ->false;
+        };
+    }
 }
 
 

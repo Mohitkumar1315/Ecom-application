@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.app.Ecom_application.DTO.OrderCancellationRequest;
 import com.app.Ecom_application.DTO.OrderResponse;
+import com.app.Ecom_application.DTO.OrderStatusUpdateRequest;
 import com.app.Ecom_application.Services.OrderService;
 
 import jakarta.validation.Valid;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
@@ -65,7 +67,17 @@ public class OrderContrlller
        boolean isOrderCancell=ordeService.cancellOrderO(orderId,userId,request.getCancellationReason());
        return null; 
     }
+    @PutMapping("/admin/orders/{orderId}/status")
+    public ResponseEntity<OrderResponse> updateOrderStatus(
+        @PathVariable Long orderId,
+        @Valid @RequestBody OrderStatusUpdateRequest request) {
 
+        OrderResponse response = ordeService.updateOrderStatus(
+            orderId,
+            request.getStatus()
+    );
+    return ResponseEntity.ok(response);
+}
     
     
 }
