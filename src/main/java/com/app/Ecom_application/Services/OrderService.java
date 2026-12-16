@@ -4,15 +4,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
-import com.app.Ecom_application.DTO.OrderCancellationRequest;
 import com.app.Ecom_application.DTO.OrderItemDto;
 import com.app.Ecom_application.DTO.OrderResponse;
-import com.app.Ecom_application.DTO.OrderStatusUpdateRequest;
+import com.app.Ecom_application.DTO.OrderStatusHisttoryResponse;
 import com.app.Ecom_application.Enities.CartItem;
 import com.app.Ecom_application.Enities.Order;
 import com.app.Ecom_application.Enities.OrderItem;
@@ -20,13 +17,13 @@ import com.app.Ecom_application.Enities.OrderStatus;
 import com.app.Ecom_application.Enities.Product;
 import com.app.Ecom_application.Enities.User;
 import com.app.Ecom_application.Exception.OrderStatusException;
-import com.app.Ecom_application.Exception.ProductNotFoundException;
 import com.app.Ecom_application.Exception.UserNotFoundException;
 import com.app.Ecom_application.Repositories.CartItemRepository;
 import com.app.Ecom_application.Repositories.OrderRepository;
+import com.app.Ecom_application.Repositories.OrderStatusHistoryRepository;
 import com.app.Ecom_application.Repositories.ProductRepository;
 import com.app.Ecom_application.Repositories.UserRepository;
-
+import com.app.Ecom_application.Enities.OrderStatusHistory;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -39,6 +36,7 @@ public class OrderService {
     private final OrderRepository orderRepo;
     private final CartItemRepository cartItemRepo;
     private final ProductRepository prodcutRepo;
+    private final OrderStatusHistoryRepository orderStatusHisRepo;
 
     public Optional<OrderResponse> createOrder(Long userId) {
         // user is valid or not
@@ -123,31 +121,14 @@ public class OrderService {
         order.setTotalAmount(totalPrice);
         // save the order
         Order savedOrder = orderRepo.save(order);
+            //save order history
+        saveOrderStatusHistory(savedOrder, null,order.getStatus(), "Order placed Successfully");
         // Clear the cart
         cartItemRepo.deleteAll(userCartItem);
         // 8. Convert Order entity into Response DTO
         return Optional.of(mapSavedOrderToResponse(savedOrder));
 
     }
-
-    private OrderResponse mapSavedOrderToResponse(Order order) {
-        OrderResponse orderResponse = new OrderResponse();
-        orderResponse.setId(order.getId());
-        orderResponse.setTotalAmt(order.getTotalAmount());
-        orderResponse.setCrDateTime(order.getCreateATime());
-        List<OrderItemDto> orderItemDtos = order.getOrderItems().stream()
-                .map(item -> {
-                    OrderItemDto orderItemDto = new OrderItemDto();
-                    orderItemDto.setId(item.getId());
-                    orderItemDto.setProduct_id(item.getProduct().getId());
-                    orderItemDto.setOrderPrice(item.getUnitPrice());
-                    orderItemDto.setQuantity(item.getProductQuantity().intValue());
-                    return orderItemDto;
-                }).toList();
-        orderResponse.setOrderItemDto(orderItemDtos);
-        return orderResponse;
-    }
-
     public List<OrderResponse> getAllOrdersByUser(Long userId) {
         List<Order> userOrder = orderRepo.findByUser_IdOrderByCreateATimeDesc(userId);
         return userOrder.stream().map(this::mapSavedOrderToResponse).toList();
@@ -184,6 +165,12 @@ public class OrderService {
       order.setCancelledAt(LocalDateTime.now());
       order.setStatus(OrderStatus.CANCELLED);
       order.setUpDateTime(LocalDateTime.now());
+      saveOrderStatusHistory(
+        order,
+        status,
+        OrderStatus.CANCELLED,
+        cancellationReasonreason
+);
       orderRepo.save(order);
        return  true;
     }   
@@ -200,7 +187,14 @@ public class OrderService {
                      );
             }
             order.setStatus(newstatus);
-            order.setUpDateTime(LocalDateTime.now());       
+            order.setUpDateTime(LocalDateTime.now());     
+             // Save status history
+            saveOrderStatusHistory(
+            order,
+            currentstatus,
+            newstatus,
+            "Order status updated"
+    );  
             orderRepo.save(order);
             return  mapSavedOrderToResponse(order);
     }
@@ -215,6 +209,49 @@ public class OrderService {
             case SHIPPED->newstatus==OrderStatus.DELIVERED;
             case DELIVERED,CANCELLED ->false;
         };
+    }
+     private OrderResponse mapSavedOrderToResponse(Order order) {
+        OrderResponse orderResponse = new OrderResponse();
+        orderResponse.setId(order.getId());
+        orderResponse.setTotalAmt(order.getTotalAmount());
+        orderResponse.setCrDateTime(order.getCreateATime());
+        List<OrderItemDto> orderItemDtos = order.getOrderItems().stream()
+                .map(item -> {
+                    OrderItemDto orderItemDto = new OrderItemDto();
+                    orderItemDto.setId(item.getId());
+                    orderItemDto.setProduct_id(item.getProduct().getId());
+                    orderItemDto.setOrderPrice(item.getUnitPrice());
+                    orderItemDto.setQuantity(item.getProductQuantity().intValue());
+                    return orderItemDto;
+                }).toList();
+        orderResponse.setOrderItemDto(orderItemDtos);
+        return orderResponse;
+    }
+    private void saveOrderStatusHistory(Order order,OrderStatus oldStatus,OrderStatus newStatus,String remark)
+    {
+        OrderStatusHistory history=new OrderStatusHistory();
+                  history.setOrder(order);
+                  history.setRemark(remark);
+                  history.setOldStatus(oldStatus);
+                  history.setNewStatus(newStatus);
+                  history.setChangeAt(LocalDateTime.now());
+                  orderStatusHisRepo.save(history);
+    }
+    public List<OrderStatusHisttoryResponse> getOrderHistory(Long userId, Long orderId) 
+    {
+         // Verify that this order belongs to the requested user
+         orderRepo.findByIdAndUser_Id(orderId, userId).orElseThrow(()->new OrderStatusException("Order not found for the user"+userId));
+         //Order History
+         List<OrderStatusHistory> historyList =orderStatusHisRepo.findByOrder_IdOrderByChangeAtAsc(orderId);
+        return historyList.stream()
+        .map(history->{
+            OrderStatusHisttoryResponse orderHistoryResponse=new OrderStatusHisttoryResponse();
+            orderHistoryResponse.setId(history.getId());
+            orderHistoryResponse.setNewStatus(history.getNewStatus());
+            orderHistoryResponse.setChangeAt(history.getChangeAt());
+            orderHistoryResponse.setReason(history.getRemark());
+            return orderHistoryResponse;
+        }).toList();
     }
 }
 

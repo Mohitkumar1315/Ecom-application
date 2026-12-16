@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.app.Ecom_application.DTO.OrderCancellationRequest;
 import com.app.Ecom_application.DTO.OrderResponse;
+import com.app.Ecom_application.DTO.OrderStatusHisttoryResponse;
 import com.app.Ecom_application.DTO.OrderStatusUpdateRequest;
 import com.app.Ecom_application.Services.OrderService;
 
@@ -77,7 +78,13 @@ public class OrderContrlller
             request.getStatus()
     );
     return ResponseEntity.ok(response);
-}
-    
+    }
+    @GetMapping("/{orderId}/history")
+    public ResponseEntity<List<OrderStatusHisttoryResponse>>getOrderHistory(@RequestHeader("X-USER-ID")Long userId 
+    ,@PathVariable Long orderId)
+    {
+        List<OrderStatusHisttoryResponse>history=ordeService.getOrderHistory(userId,orderId);
+        return ResponseEntity.ok(history);
+    }
     
 }
