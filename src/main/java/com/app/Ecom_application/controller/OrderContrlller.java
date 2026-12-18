@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 public class OrderContrlller 
 {
     private final OrderService ordeService;
-    @GetMapping("path")
+    @GetMapping("test")
     public String testOrderController() {
         return "This is order Controller";
     }
@@ -57,8 +57,8 @@ public class OrderContrlller
                   
     }
     @GetMapping("/getOrder/{orderid}")
-    public ResponseEntity<OrderResponse> getOrderbyOrderId(@RequestHeader("X-USER-ID") Long userId,@PathVariable Long OrderId){
-        OrderResponse orderList=ordeService.getOrdersByid(userId,OrderId);
+    public ResponseEntity<OrderResponse> getOrderbyOrderId(@RequestHeader("X-USER-ID") Long userId,@PathVariable Long orderid){
+        OrderResponse orderList=ordeService.getOrdersByid(userId,orderid);
         return ResponseEntity.ok(orderList);
     }
     @DeleteMapping("/cancellOrder/{orderId}")
@@ -66,7 +66,11 @@ public class OrderContrlller
     @PathVariable Long orderId, @Valid @RequestBody OrderCancellationRequest request)
     {
        boolean isOrderCancell=ordeService.cancellOrderO(orderId,userId,request.getCancellationReason());
-       return null; 
+       if(isOrderCancell)
+        {
+            return ResponseEntity.ok("Order is Cancelled");
+        } 
+        return ResponseEntity.ok("Something went wrong");
     }
     @PutMapping("/admin/orders/{orderId}/status")
     public ResponseEntity<OrderResponse> updateOrderStatus(

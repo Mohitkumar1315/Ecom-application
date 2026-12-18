@@ -94,8 +94,8 @@ public class OrderService {
             product.setStockQuantity(product.getStockQuantity()-cartItem.getQuantity());
             //get the total price 
             BigDecimal itemTotal=product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()));
-            totalPrice.add(itemTotal);
-
+            //totalPrice.add(itemTotal);
+            totalPrice = totalPrice.add(itemTotal);
             //Order Item creation 
             OrderItem orderItem=new OrderItem();
             orderItem.setCreatDate(currentTime);
@@ -250,6 +250,7 @@ public class OrderService {
             orderHistoryResponse.setNewStatus(history.getNewStatus());
             orderHistoryResponse.setChangeAt(history.getChangeAt());
             orderHistoryResponse.setReason(history.getRemark());
+            orderHistoryResponse.setOldStatus(history.getOldStatus());
             return orderHistoryResponse;
         }).toList();
     }
